@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>踩💩游戏｜多人PK原版弹窗机制版</title>
+<style>
+:root{
+  --ink:#263040;--muted:#728096;--line:#d7dfeb;--blue:#3b82f6;--purple:#8b5cf6;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
+  --shadow:0 12px 32px rgba(43,60,90,.13);--hard:0 6px 0 rgba(96,110,135,.28);
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 8% 8%,rgba(245,158,11,.22),transparent 24%),radial-gradient(circle at 92% 4%,rgba(139,92,246,.20),transparent 26%),linear-gradient(135deg,#fff7ed,#eef2ff)
+}
+button,textarea{font:inherit}
+button{border:0;cursor:pointer;transition:filter .12s, box-shadow .12s}
+button:hover{filter:brightness(1.04)}
+button:active{filter:brightness(.98)}
+button:disabled{opacity:.48;cursor:not-allowed;filter:none}
+.hide{display:none!important}
+.app{max-width:1500px;margin:0 auto;padding:18px}
+.topCard{
+  background:rgba(255,255,255,.9);border:2px solid rgba(215,223,235,.9);border-radius:30px;padding:18px 20px;margin-bottom:16px;
+  box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;gap:14px
+}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:70px;height:70px;border-radius:24px;display:grid;place-items:center;font-size:42px;background:linear-gradient(135deg,#f59e0b,#fde68a);box-shadow:0 9px 0 rgba(180,83,9,.25)}
+h1{font-size:31px;margin:0;font-weight:1000}.sub{font-size:14px;color:var(--muted);margin-top:5px;font-weight:700}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.btn{
+  border-radius:18px;padding:12px 16px;font-weight:1000;background:#fff;color:var(--ink);
+  border:2px solid var(--line);box-shadow:var(--hard)
+}
+.btn.main{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;border-color:#4f46e5}
+.btn.green{background:#ecfdf5;color:#15803d;border-color:#bbf7d0}.btn.red{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.btn.yellow{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.selectBox{background:rgba(255,255,255,.82);border:2px solid rgba(215,223,235,.9);border-radius:32px;padding:18px;box-shadow:var(--shadow)}
+.selectedLine{font-size:24px;font-weight:1000;color:#4f46e5;margin:0 0 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.selectedLine small{font-size:13px;color:var(--muted);font-weight:800}
+.nameGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:14px}
+.nameBtn{min-height:66px;border-radius:22px;background:#fff;color:#263040;border:2px solid #d5ddea;box-shadow:0 6px 0 rgba(114,128,150,.32);font-size:19px;font-weight:1000;padding:10px}
+.nameBtn.active{color:#fff;background:linear-gradient(135deg,#2563eb,#8b5cf6);border-color:#1d4ed8;box-shadow:0 6px 0 #1e40af}
+.ruleStrip{margin-top:16px;background:#fff;border:2px solid var(--line);border-radius:26px;padding:14px 18px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:var(--shadow)}
+.rulePill{background:#fff7dc;border:1px solid #fde68a;color:#92400e;border-radius:999px;padding:9px 13px;font-weight:1000;font-size:14px}
+.game{display:none;min-height:100vh;padding:14px;background:linear-gradient(135deg,#fff7ed,#eef2ff)}
+.game.show{display:block}
+.gameTop{background:rgba(255,255,255,.94);border:2px solid var(--line);border-radius:26px;padding:12px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.gameTitle{font-size:25px;font-weight:1000;color:#4f46e5}
+.gameLayout{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start}
+.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:14px}
+.turnCard{background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;border-radius:30px;padding:18px;box-shadow:0 10px 0 rgba(67,56,202,.35);min-height:142px}
+.turnLabel{font-size:14px;font-weight:900;opacity:.9}.turnName{font-size:36px;font-weight:1000;line-height:1.05;margin:6px 0 10px}.turnHint{font-size:14px;font-weight:800;opacity:.92}
+.message{background:#fff;border:2px solid var(--line);border-radius:24px;min-height:72px;padding:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:#4f46e5;font-size:19px;font-weight:1000;box-shadow:var(--hard)}
+.playerPanel{background:rgba(255,255,255,.94);border:2px solid var(--line);border-radius:28px;box-shadow:var(--shadow);overflow:hidden}
+.panelHead{padding:13px 15px;font-size:18px;font-weight:1000;border-bottom:2px solid #e5e7eb;background:#fff}
+.playerList{padding:12px;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 390px);overflow:auto}
+.playerCard{border:2px solid #e5e7eb;border-radius:20px;background:#fff;padding:10px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;min-height:76px}
+.playerCard.current{outline:4px solid rgba(79,70,229,.22);background:#f5f3ff}
+.pName{font-weight:1000;font-size:17px;display:flex;align-items:center;gap:8px}.dot{width:16px;height:16px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
+.pStat{font-size:13px;color:var(--muted);font-weight:800;margin-top:3px}
+.cardBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:156px}
+.mini{border-radius:14px;padding:12px 5px;font-size:15px;font-weight:1000;background:#f8fafc;border:1px solid #e5e7eb;color:#334155;box-shadow:none}
+.mini.good{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}.mini.bad{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.boardWrap{background:rgba(255,255,255,.94);border:2px solid var(--line);border-radius:32px;box-shadow:var(--shadow);padding:14px;min-height:calc(100vh - 116px);display:flex;flex-direction:column;gap:12px}
+.boardHeader{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.boardTitle{font-size:22px;font-weight:1000;color:#334155}.legend{display:flex;gap:8px;flex-wrap:wrap}
+.legend span{font-size:13px;font-weight:900;border-radius:999px;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569}
+.laneArea{flex:1;background:linear-gradient(180deg,#f8fafc,#eef2ff);border:2px solid #e2e8f0;border-radius:26px;padding:14px;overflow:auto}
+.laneGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;min-height:100%}
+.lane{min-height:490px;border-radius:28px;background:#fff;border:2px solid #e2e8f0;position:relative;overflow:hidden;box-shadow:0 7px 0 rgba(148,163,184,.35)}
+.laneTop{height:76px;background:linear-gradient(135deg,var(--c),rgba(255,255,255,.4));color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.laneName{font-size:18px;font-weight:1000;text-shadow:0 1px 3px rgba(0,0,0,.2)}
+.medal{font-size:15px;font-weight:1000;background:rgba(255,255,255,.86);color:#92400e;border-radius:999px;padding:5px 8px}
+.track{position:absolute;left:50%;top:88px;bottom:36px;width:10px;background:#cbd5e1;border-radius:99px;transform:translateX(-50%)}
+.node{position:absolute;left:50%;transform:translate(-50%,50%);width:48px;height:48px;border-radius:50%;background:#fff;border:4px solid #cbd5e1;display:grid;place-items:center;font-size:25px;z-index:2}
+.node.trophy{top:75px;border-color:#fde68a;background:#fffbeb}.node.s3{top:32%}.node.s2{top:52%}.node.s1{top:72%}.node.poop{bottom:32px;border-color:#fecaca;background:#fef2f2}
+.node.poop span{display:inline-block;animation:poopWobble 1.6s ease-in-out infinite}@keyframes poopWobble{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.runner{position:absolute;left:50%;width:58px;height:58px;border-radius:50%;background:var(--c);border:5px solid #fff;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:1000;z-index:5;box-shadow:0 8px 18px rgba(0,0,0,.22);transform:translateX(-50%);transition:top .45s ease}
+.runner.current{box-shadow:0 8px 18px rgba(0,0,0,.22),0 0 0 10px rgba(79,70,229,.16)}
+.scoreBubble{position:absolute;right:10px;bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:8px 10px;font-size:13px;font-weight:1000;color:#475569}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;z-index:9999;padding:18px}
+.modal-content{width:min(540px,94vw);max-height:86vh;overflow:auto;background:#fff;border-radius:28px;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.32);animation:popIn .22s ease both}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.modal-content h3{margin:0 0 12px;font-size:26px;text-align:center}
+.dialogNote{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px;color:#64748b;font-weight:800;font-size:13px;margin-bottom:10px;line-height:1.45}
+.dialogBtn{width:100%;border-radius:16px;padding:14px;margin-bottom:9px;font-weight:1000;background:#f3f4f6;color:#374151;text-align:left;box-shadow:none}
+.dialogBtn.green{background:#dcfce7;color:#166534}.dialogBtn.yellow{background:#fef3c7;color:#92400e}.dialogBtn.purple{background:#f3e8ff;color:#6b21a8}.dialogBtn.red{background:#fee2e2;color:#991b1b}
+textarea{width:100%;height:86px;border:2px solid #e5e7eb;border-radius:14px;padding:10px;resize:none;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(90px);background:#263040;color:#fff;border-radius:999px;padding:13px 18px;font-weight:1000;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:10000;transition:.22s}.toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:1180px){.gameLayout{grid-template-columns:1fr}.side{position:static}.playerList{max-height:260px}.boardWrap{min-height:560px}.nameGrid{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:760px){.topCard,.gameTop{flex-direction:column;align-items:flex-start}.nameGrid{grid-template-columns:repeat(2,1fr)}.game{padding:10px}.laneGrid{grid-template-columns:1fr}.lane{min-height:450px}.turnName{font-size:29px}}
+</style>
+</head>
+<body>
+<div id="selectScreen" class="app">
+  <div class="topCard">
+    <div class="brand"><div class="logo">💩</div><div><h1>踩💩游戏 多人PK版</h1><div class="sub">原版弹窗机制版｜参考原代码 createDialog 动态生成弹窗</div></div></div>
+    <div class="btns">
+      <button id="startBtn" class="btn main">开始游戏</button>
+      <button id="addBtn" class="btn green">＋ 加娃</button>
+      <button id="allBtn" class="btn">全选</button>
+      <button id="noneBtn" class="btn">清空选择</button>
+      <button id="resetNamesBtn" class="btn red">恢复默认名单</button>
+    </div>
+  </div>
+  <section class="selectBox">
+    <div id="selectedLine" class="selectedLine">已选择 0 人：<small>点选本轮参加的小朋友</small></div>
+    <div id="nameGrid" class="nameGrid"></div>
+  </section>
+  <section class="ruleStrip">
+    <div class="rulePill">答对 +1</div>
+    <div class="rulePill">失误 -1</div>
+    <div class="rulePill">到 3 / 6 / 9 必弹策略窗</div>
+    <div class="rulePill">前进 / 后退只在弹窗里</div>
+    <button id="startBtn2" class="btn main">进入多人PK大屏</button>
+  </section>
+</div>
+
+<div id="gameScreen" class="game">
+  <div class="gameTop">
+    <div class="gameTitle">💩 踩屎游戏｜多人PK中</div>
+    <div class="btns">
+      <button id="randomBtn" class="btn yellow">随机答题人</button>
+      <button id="resetRoundBtn" class="btn green">重置本轮</button>
+      <button id="backBtn" class="btn">返回选人</button>
+    </div>
+  </div>
+  <div class="gameLayout">
+    <aside class="side">
+      <div class="turnCard"><div class="turnLabel">当前答题人</div><div id="turnName" class="turnName">--</div><div class="turnHint">只点答对 / 失误；移动只通过策略弹窗。</div></div>
+      <div id="message" class="message">游戏开始！</div>
+      <div class="playerPanel"><div class="panelHead">玩家操作</div><div id="playerList" class="playerList"></div></div>
+    </aside>
+    <main class="boardWrap">
+      <div class="boardHeader"><div class="boardTitle">多人赛道</div><div class="legend"><span>🏆 终点</span><span>💩 惩罚区</span><span>🏅 金牌免惩罚</span></div></div>
+      <div class="laneArea"><div id="laneGrid" class="laneGrid"></div></div>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const defaultNames=["Rocket","Cassie","Rachel","Bobo","Hannah","Cici","Joe","Leon","Sylvia","Gorman","Ryan","Aaron","Annie","Yuki","Linna","Helen","Ken","Charlie","Via","Eva","Zoey"];
+  const colors=["#3b82f6","#ef4444","#22c55e","#f59e0b","#8b5cf6","#06b6d4","#ec4899","#84cc16","#f97316","#14b8a6","#6366f1","#d946ef"];
+  const ROSTER_KEY="poopMulti_roster_only_v1";
+  const PUNISH_KEY="poopMulti_punishments_v1";
+  let roster=[];
+  let players=[];
+  let currentId=null;
+
+  const ui={
+    selectScreen:document.getElementById("selectScreen"),
+    gameScreen:document.getElementById("gameScreen"),
+    selectedLine:document.getElementById("selectedLine"),
+    nameGrid:document.getElementById("nameGrid"),
+    turnName:document.getElementById("turnName"),
+    message:document.getElementById("message"),
+    playerList:document.getElementById("playerList"),
+    laneGrid:document.getElementById("laneGrid"),
+    toast:document.getElementById("toast")
+  };
+
+  function makeRosterItem(name,i,active=false){return{id:Math.random().toString(36).slice(2,9),name,active,color:colors[i%colors.length]}}
+  function makePlayer(item,i){return{id:item.id,name:item.name,color:item.color||colors[i%colors.length],score:0,pos:1,medals:0}}
+  function loadRoster(){
+    try{roster=JSON.parse(localStorage.getItem(ROSTER_KEY)||"[]")}catch(e){roster=[]}
+    if(!roster.length)roster=defaultNames.map((n,i)=>makeRosterItem(n,i,i<6));
+  }
+  function saveRoster(){localStorage.setItem(ROSTER_KEY,JSON.stringify(roster))}
+  function activeRoster(){return roster.filter(r=>r.active)}
+  function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]))}
+  function showMessage(text){ui.message.textContent=text}
+  function toast(text){ui.toast.textContent=text;ui.toast.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>ui.toast.classList.remove("show"),1600)}
+
+  function renderSelect(){
+    const active=activeRoster();
+    ui.selectedLine.innerHTML=`已选择 ${active.length} 人：${active.map(p=>p.name).join("、")} <small>点选本轮参加的小朋友</small>`;
+    ui.nameGrid.innerHTML="";
+    roster.forEach(item=>{
+      const btn=document.createElement("button");
+      btn.className=`nameBtn ${item.active?"active":""}`;
+      btn.textContent=item.name;
+      btn.onclick=()=>{item.active=!item.active;renderSelect()};
+      ui.nameGrid.appendChild(btn);
+    });
+    saveRoster();
+  }
+
+  function startGame(){
+    const selected=activeRoster();
+    if(!selected.length){alert("先点选本轮参加的小朋友");return}
+    players=selected.map(makePlayer);
+    currentId=players[0].id;
+    ui.selectScreen.classList.add("hide");
+    ui.gameScreen.classList.add("show");
+    renderGame();
+    showMessage("游戏开始！答对加分，满 3 分自动弹策略窗。");
+  }
+  function backSelect(){
+    ui.gameScreen.classList.remove("show");
+    ui.selectScreen.classList.remove("hide");
+    renderSelect();
+  }
+  function resetRound(){
+    if(!confirm("重置本轮分数、位置和金牌吗？"))return;
+    players.forEach(p=>{p.score=0;p.pos=1;p.medals=0});
+    currentId=players[0]?.id||null;
+    renderGame();
+    showMessage("本轮已重置！");
+  }
+  function addKid(){
+    const name=prompt("输入新小朋友名字：");
+    if(!name||!name.trim())return;
+    const clean=name.trim();
+    if(roster.some(r=>r.name.toLowerCase()===clean.toLowerCase())){alert("这个名字已经有啦");return}
+    roster.push(makeRosterItem(clean,roster.length,true));
+    renderSelect();
+  }
+  function resetNames(){
+    if(!confirm("恢复默认名单吗？"))return;
+    roster=defaultNames.map((n,i)=>makeRosterItem(n,i,i<6));
+    renderSelect();
+  }
+  function randomPlayer(){
+    if(!players.length)return;
+    const p=players[Math.floor(Math.random()*players.length)];
+    currentId=p.id;
+    renderGame();
+    showMessage(`🎲 随机答题人：${p.name}`);
+    toast(`轮到 ${p.name}`);
+  }
+  function renderGame(){renderTurn();renderList();renderBoard()}
+  function renderTurn(){
+    const p=players.find(x=>x.id===currentId)||players[0];
+    ui.turnName.textContent=p?p.name:"--";
+  }
+  function renderList(){
+    ui.playerList.innerHTML="";
+    players.forEach(p=>{
+      const card=document.createElement("div");
+      card.className=`playerCard ${p.id===currentId?"current":""}`;
+      card.innerHTML=`
+        <div>
+          <div class="pName"><span class="dot" style="--c:${p.color};background:${p.color}"></span>${esc(p.name)}</div>
+          <div class="pStat">分数 ${p.score} ｜ 位置 ${p.pos} ｜ ${p.medals?("🏅 × "+p.medals):"暂无金牌"}</div>
+        </div>
+        <div class="cardBtns"></div>`;
+      const btnBox=card.querySelector(".cardBtns");
+      const good=document.createElement("button");
+      good.className="mini good";
+      good.textContent="答对 +1";
+      good.onclick=()=>updateScore(p.id,1);
+      const bad=document.createElement("button");
+      bad.className="mini bad";
+      bad.textContent="失误 -1";
+      bad.onclick=()=>updateScore(p.id,-1);
+      btnBox.appendChild(good);
+      btnBox.appendChild(bad);
+      ui.playerList.appendChild(card);
+    });
+  }
+  function posTop(pos){return {0:"calc(100% - 74px)",1:"72%",2:"52%",3:"32%",4:"76px"}[pos]||"72%"}
+  function renderBoard(){
+    ui.laneGrid.innerHTML="";
+    players.forEach((p,i)=>{
+      const lane=document.createElement("div");
+      lane.className="lane";
+      lane.style.setProperty("--c",p.color);
+      lane.innerHTML=`
+        <div class="laneTop"><div class="laneName">${esc(p.name)}</div><div class="medal">${p.medals?("🏅 "+p.medals):"No medal"}</div></div>
+        <div class="track"></div>
+        <div class="node trophy">🏆</div>
+        <div class="node s3"></div>
+        <div class="node s2"></div>
+        <div class="node s1"></div>
+        <div class="node poop"><span>💩</span></div>
+        <div class="runner ${p.id===currentId?"current":""}" style="--c:${p.color};top:${posTop(p.pos)}">${i+1}</div>
+        <div class="scoreBubble">Score ${p.score}</div>`;
+      ui.laneGrid.appendChild(lane);
+    });
+  }
+
+  function updateScore(id,delta){
+    const p=players.find(x=>x.id===id);
+    if(!p)return;
+    const oldScore=p.score;
+    p.score=Math.max(0,p.score+delta);
+    currentId=p.id;
+    renderGame();
+    if(delta>0 && p.score>0 && p.score%3===0 && p.score>oldScore){
+      showMessage(`✨ ${p.name} 达到 ${p.score} 分，进入策略时间！`);
+      setTimeout(()=>showStrategyDialog(p),100);
+    }else{
+      showMessage(`${p.name} ${delta>0?"答对 +1":"失误 -1"}`);
+    }
+  }
+
+  function movePlayer(p,steps){
+    const old=p.pos;
+    p.pos=Math.max(0,Math.min(4,p.pos+steps));
+    currentId=p.id;
+    renderGame();
+    if(p.pos===old){
+      showMessage(`${p.name} 已经不能继续${steps>0?"前进":"后退"}了。`);
+      return;
+    }
+    setTimeout(()=>checkTile(p),450);
+  }
+  function checkTile(p){
+    if(p.pos===4){
+      p.medals++;
+      showMessage(`🎉 ${p.name} 获得金牌！`);
+      setTimeout(()=>{p.pos=1;renderGame();renderSelect()},850);
+    }else if(p.pos===0){
+      if(p.medals>0){
+        p.medals--;
+        showMessage(`🛡️ ${p.name} 消耗金牌，免除踩💩惩罚！`);
+        setTimeout(()=>{p.pos=1;renderGame();renderSelect()},850);
+      }else{
+        showMessage(`😱 ${p.name} 踩到💩了！`);
+        showPunishmentDialog(p);
+      }
+    }
+  }
+
+  function createDialog(title, bodyElements){
+    const overlay=document.createElement("div");
+    overlay.className="modal-overlay";
+    const content=document.createElement("div");
+    content.className="modal-content";
+    const h3=document.createElement("h3");
+    h3.textContent=title;
+    content.appendChild(h3);
+    bodyElements.forEach(el=>content.appendChild(el));
+    overlay.appendChild(content);
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function showStrategyDialog(player){
+    const elements=[];
+    const note=document.createElement("div");
+    note.className="dialogNote";
+    note.textContent=`${player.name} 的分数到 ${player.score}，请选择策略。`;
+    elements.push(note);
+
+    const up=document.createElement("button");
+    up.textContent=player.pos<4 ? "自己前进 1 格" : "自己已在终点，不能继续前进";
+    up.className="dialogBtn green";
+    up.disabled=player.pos>=4;
+    up.onclick=()=>{
+      document.body.removeChild(modal);
+      movePlayer(player,1);
+    };
+    elements.push(up);
+
+    const candidates=players.filter(p=>p.id!==player.id && p.pos>0);
+    if(candidates.length){
+      const label=document.createElement("div");
+      label.className="dialogNote";
+      label.textContent="让谁后退 1 格？（已自动排除自己和已经在💩区的人）";
+      elements.push(label);
+      candidates.forEach(target=>{
+        const btn=document.createElement("button");
+        btn.textContent=`${target.name} 后退 1 格`;
+        btn.className="dialogBtn yellow";
+        btn.onclick=()=>{
+          document.body.removeChild(modal);
+          movePlayer(target,-1);
+        };
+        elements.push(btn);
+      });
+    }else{
+      const empty=document.createElement("div");
+      empty.className="dialogNote";
+      empty.textContent="现在没有可后退的其他人。";
+      elements.push(empty);
+    }
+
+    const skip=document.createElement("button");
+    skip.textContent="暂时不使用策略";
+    skip.className="dialogBtn";
+    skip.onclick=()=>document.body.removeChild(modal);
+    elements.push(skip);
+
+    const modal=createDialog(`${player.name} 策略时间`,elements);
+  }
+
+  const defaultPunishments=["原地转一圈说一句英文","模仿一种动物叫","用英语夸一个同学","全班一起倒数 5 秒","做一个 funny face"];
+  function getSavedPunishments(){
+    try{return JSON.parse(localStorage.getItem(PUNISH_KEY)||"[]")}catch(e){return[]}
+  }
+  function savePunishment(text){
+    let list=getSavedPunishments().filter(x=>x!==text);
+    list.unshift(text);
+    localStorage.setItem(PUNISH_KEY,JSON.stringify(list.slice(0,20)));
+  }
+  function showPunishmentDialog(player){
+    const elements=[];
+    [...defaultPunishments,...getSavedPunishments()].forEach((text,i)=>{
+      const btn=document.createElement("button");
+      btn.textContent=text;
+      btn.className=`dialogBtn ${i>=defaultPunishments.length?"purple":"red"}`;
+      btn.onclick=()=>{
+        document.body.removeChild(modal);
+        showMessage(`💥 ${player.name} 惩罚：${text}`);
+        player.pos=1;
+        renderGame();
+      };
+      elements.push(btn);
+    });
+    const custom=document.createElement("button");
+    custom.textContent="✍️ 输入新惩罚（自动保存）";
+    custom.className="dialogBtn purple";
+    custom.onclick=(e)=>{
+      const content=e.target.closest(".modal-content");
+      content.innerHTML="";
+      const h3=document.createElement("h3");
+      h3.textContent="输入新惩罚";
+      const input=document.createElement("textarea");
+      input.placeholder="例如：用英语说 I am sorry, poop!";
+      const ok=document.createElement("button");
+      ok.className="dialogBtn green";
+      ok.textContent="确认并执行";
+      ok.onclick=()=>{
+        const text=input.value.trim();
+        document.body.removeChild(modal);
+        player.pos=1;
+        if(text){
+          savePunishment(text);
+          showMessage(`💥 ${player.name} 惩罚：${text}`);
+        }
+        renderGame();
+      };
+      content.appendChild(h3);
+      content.appendChild(input);
+      content.appendChild(ok);
+      setTimeout(()=>input.focus(),50);
+    };
+    elements.push(custom);
+    const modal=createDialog(`💥 ${player.name} 请选择惩罚`,elements);
+  }
+
+  document.getElementById("startBtn").onclick=startGame;
+  document.getElementById("startBtn2").onclick=startGame;
+  document.getElementById("addBtn").onclick=addKid;
+  document.getElementById("allBtn").onclick=()=>{roster.forEach(r=>r.active=true);renderSelect()};
+  document.getElementById("noneBtn").onclick=()=>{roster.forEach(r=>r.active=false);renderSelect()};
+  document.getElementById("resetNamesBtn").onclick=resetNames;
+  document.getElementById("randomBtn").onclick=randomPlayer;
+  document.getElementById("resetRoundBtn").onclick=resetRound;
+  document.getElementById("backBtn").onclick=backSelect;
+
+  loadRoster();
+  renderSelect();
+});
+</script>
+</body>
+</html>
